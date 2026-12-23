@@ -1,0 +1,36 @@
+# Python & testing artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Git & editor files
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets & environment overrides
+.env
+.env.*
+*.pem
+*.key
+
+# Large local datasets & runtime outputs
+data/
+dataset/
+datasets/
+outputs/*
+!outputs/.gitkeep
+temp_uploads/
+uploads/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.log

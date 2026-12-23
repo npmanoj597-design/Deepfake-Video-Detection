@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Datasets (never commit large datasets)
+data/
+dataset/
+datasets/
+DFD/
+raw_videos/
+extracted_frames/
+face_crops/
+features/
+
+# Model Weights & Checkpoints (never commit large weights)
+models/*.pt
+models/*.pth
+models/*.ckpt
+models/*.onnx
+models/*.bin
+models/*.safetensors
+!models/README.md
+
+# Temporary Uploads & Generated Outputs
+outputs/*
+!outputs/.gitkeep
+temp_uploads/
+uploads/
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Logs
+*.log
+logs/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

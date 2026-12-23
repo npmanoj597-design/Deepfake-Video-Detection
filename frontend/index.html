@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Deepfake Video Detection | YOLOv8 &amp; Long-Distance Attention</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Subtle ambient grid and glow layers -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-blue" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-purple" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-cyan" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar" role="banner">
+    <div class="container nav-inner">
+      <a href="#home" class="brand" data-nav="home" aria-label="DeepGuard AI Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 2L4 5v6c0 5.2 3.4 10 8 11 4.6-1 8-5.8 8-11V5l-8-3z" />
+            <circle cx="12" cy="11" r="3" />
+            <path d="M12 8V6M12 16v-2M9 11H7M17 11h-2" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>DeepGuard</strong>
+          <small>YOLOv8 + Attention</small>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        id="navToggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="navLinks"
+      >
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+        <button type="button" class="nav-btn active" data-nav="home">Home</button>
+        <button type="button" class="nav-btn" data-nav="detect">Detect Video</button>
+        <button type="button" class="nav-btn" data-nav="analysis">Analysis</button>
+        <button type="button" class="nav-btn" data-nav="results">Results</button>
+        <button type="button" class="nav-btn" data-nav="about">About Project</button>
+      </nav>
+
+      <div class="status-pill" id="backendStatusPill" title="Live backend status from /health">
+        <span class="status-dot" id="backendStatusDot"></span>
+        <span id="backendStatusText">Checking API…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ==================== A. HOME PAGE ==================== -->
+    <section id="view-home" class="view active" aria-labelledby="home-title">
+      <div class="container hero">
+        <div class="hero-content">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            AI Research &amp; Forensics System · Stage 1 Foundation
+          </div>
+          <h1 id="home-title" class="hero-title">
+            Deepfake Video Detection Using
+            <span class="gradient-text">YOLOv8 &amp; Long-Distance Attention</span>
+          </h1>
+          <p class="hero-subtitle">
+            An end-to-end deep learning pipeline that extracts video frames with OpenCV,
+            localizes faces via a face-specific YOLOv8 detector, encodes visual features with
+            a CNN, and analyzes cross-frame temporal inconsistencies using Multi-Head
+            Self-Attention to classify videos as <strong>REAL</strong> or <strong>DEEPFAKE</strong>.
+          </p>
+
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-lg" data-nav="detect">
+              <span>Get Started</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-lg" data-nav="about">
+              System Architecture
+            </button>
+          </div>
+
+          <div class="hero-metrics" aria-label="Architecture specifications">
+            <div class="metric-chip">
+              <span class="metric-value">640×640</span>
+              <span class="metric-label">Frame Input</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-value">512-d</span>
+              <span class="metric-label">Embedding Dim</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-value">8 Heads</span>
+              <span class="metric-label">Self-Attention</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-value">2 Classes</span>
+              <span class="metric-label">Real / Deepfake</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Detection pipeline overview">
+          <div class="glass-card pipeline-preview">
+            <div class="card-header-mini">
+              <span>INFERENCE PIPELINE</span>
+              <span class="badge badge-cyan" id="homeStageBadge">Stage 1</span>
+            </div>
+
+            <ol class="mini-pipeline">
+              <li>
+                <span class="step-num">01</span>
+                <div>
+                  <strong>OpenCV Extraction</strong>
+                  <small>Ordered frames resized to 640×640, normalized [0, 1]</small>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">02</span>
+                <div>
+                  <strong>YOLOv8 Face Detector</strong>
+                  <small>Face-specific checkpoint with bounding-box cropping</small>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">03</span>
+                <div>
+                  <strong>CNN Feature Extractor</strong>
+                  <small>Consistent 512-dimensional per-frame embeddings</small>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">04</span>
+                <div>
+                  <strong>Long-Distance Attention</strong>
+                  <small>Positional encoding + Transformer encoder layers</small>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">05</span>
+                <div>
+                  <strong>FC Head &amp; Softmax</strong>
+                  <small>REAL vs DEEPFAKE probabilities with video aggregation</small>
+                </div>
+              </li>
+            </ol>
+
+            <div class="system-readiness" id="homeReadinessBox">
+              <span class="readiness-label">Backend Status</span>
+              <span class="readiness-value" id="homeReadinessValue">Connecting…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container intro-grid">
+        <article class="glass-card feature-card">
+          <div class="icon-box icon-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="9" cy="10" r="1.5" />
+              <circle cx="15" cy="10" r="1.5" />
+              <path d="M9 15c1 1 2 1.5 3 1.5s2-.5 3-1.5" />
+            </svg>
+          </div>
+          <h3>What Are Deepfakes?</h3>
+          <p>
+            Deepfakes are synthetic media generated by deep learning models that replace or
+            manipulate a person's face, expressions, or speech inside a video—often introducing
+            subtle spatial and temporal artifacts.
+          </p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="icon-box icon-purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 12h4l3-7 4 14 3-7h2" />
+            </svg>
+          </div>
+          <h3>Why Temporal Attention?</h3>
+          <p>
+            Single-frame detectors miss flicker, irregular blinking, and identity drift across
+            time. Long-Distance Attention compares every frame against all others to capture
+            manipulation patterns spanning the full sequence.
+          </p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="icon-box icon-cyan" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3l8 4v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
+          <h3>Honest, Cloud-Ready Design</h3>
+          <p>
+            No fabricated confidence scores or placeholder predictions. Every module is built
+            incrementally with automated tests and packaged for browser-based inference via
+            Docker on Hugging Face Spaces.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== B. VIDEO DETECTION PAGE ==================== -->
+    <section id="view-detect" class="view" aria-labelledby="detect-title">
+      <div class="container section-block">
+        <div class="section-header">
+          <span class="badge badge-purple">Step 1 · Upload &amp; Configure</span>
+          <h2 id="detect-title">Video Detection</h2>
+          <p>
+            Upload a video file in MP4, AVI, or MOV format. The backend validates the file
+            extension, size limit, and video header signature before temporary storage.
+          </p>
+        </div>
+
+        <div class="detect-grid">
+          <!-- Upload Card -->
+          <div class="glass-card upload-card">
+            <div
+              class="dropzone"
+              id="dropzone"
+              tabindex="0"
+              role="button"
+              aria-label="Drag and drop a video file here or click to browse"
+            >
+              <input
+                type="file"
+                id="videoInput"
+                accept=".mp4,.avi,.mov,video/mp4,video/x-msvideo,video/quicktime"
+                hidden
+              />
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M12 16V4m0 0L8 8m4-4l4 4" />
+                  <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                </svg>
+              </div>
+              <h3>Drag &amp; drop your video here</h3>
+              <p>or click to select a file from your device</p>
+              <button type="button" class="btn btn-secondary" id="browseBtn">
+                Browse Video
+              </button>
+              <div class="format-tags">
+                <span class="tag">MP4</span>
+                <span class="tag">AVI</span>
+                <span class="tag">MOV</span>
+                <span class="tag" id="maxSizeTag">Max 100 MB</span>
+              </div>
+            </div>
+
+            <!-- Selected Video Preview -->
+            <div class="preview-panel hidden" id="previewPanel">
+              <div class="video-wrapper">
+                <video id="videoPreview" controls preload="metadata"></video>
+              </div>
+              <div class="file-meta">
+                <div>
+                  <strong id="fileNameLabel">video.mp4</strong>
+                  <small id="fileDetailsLabel">0 MB · MP4</small>
+                </div>
+                <button type="button" class="btn btn-danger-ghost" id="removeFileBtn">
+                  Remove
+                </button>
+              </div>
+            </div>
+
+            <!-- Upload Progress -->
+            <div class="progress-block hidden" id="uploadProgressBlock" aria-live="polite">
+              <div class="progress-header">
+                <span id="uploadProgressLabel">Uploading video…</span>
+                <span id="uploadProgressPercent">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="uploadProgressFill"></div>
+              </div>
+            </div>
+
+            <!-- Inline Error / Status Notice -->
+            <div class="alert alert-error hidden" id="uploadErrorBox" role="alert"></div>
+            <div class="alert alert-info hidden" id="uploadSuccessBox" role="status"></div>
+          </div>
+
+          <!-- Configuration Card -->
+          <aside class="glass-card config-card">
+            <h3>Analysis Settings</h3>
+            <p class="muted-text">
+              Parameters are sent to the backend API and will govern the OpenCV and
+              Transformer pipeline once Stages 2–5 are connected.
+            </p>
+
+            <div class="form-group">
+              <label for="numFramesSelect">Frames to Extract</label>
+              <select id="numFramesSelect" class="form-control">
+                <option value="16">16 frames (Faster)</option>
+                <option value="32" selected>32 frames (Balanced)</option>
+                <option value="64">64 frames (Detailed)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="aggregationSelect">Video-Level Aggregation</label>
+              <select id="aggregationSelect" class="form-control">
+                <option value="mean" selected>Mean Probability (Default)</option>
+                <option value="max">Maximum Deepfake Probability</option>
+              </select>
+              <small class="help-text">
+                Mean aggregation reduces single-frame false positives compared to max pooling.
+              </small>
+            </div>
+
+            <div class="config-divider"></div>
+
+            <ul class="checklist-compact">
+              <li>Extension &amp; MIME type validation</li>
+              <li>Container magic-byte header check</li>
+              <li>Temporary UUID-based file storage</li>
+              <li>Automatic file cleanup after expiry</li>
+            </ul>
+
+            <button type="button" class="btn btn-primary btn-block btn-lg" id="analyzeBtn" disabled>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.3-4.3" />
+              </svg>
+              <span>Analyse Video</span>
+            </button>
+
+            <p class="stage-footnote">
+              Stage 1 Note: Video upload &amp; validation run live. AI inference returns a
+              transparent <code>501 Not Implemented</code> notice until Stages 2–5 are built.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== C. ANALYSIS PAGE ==================== -->
+    <section id="view-analysis" class="view" aria-labelledby="analysis-title">
+      <div class="container section-block">
+        <div class="section-header">
+          <span class="badge badge-cyan">Step 2 · Processing Pipeline</span>
+          <h2 id="analysis-title">Analysis Status</h2>
+          <p>
+            Track each stage of the deepfake detection workflow from video validation through
+            Long-Distance Attention classification.
+          </p>
+        </div>
+
+        <div class="glass-card analysis-panel">
+          <div class="analysis-topbar">
+            <div>
+              <span class="muted-label">Active Task</span>
+              <strong id="analysisTaskId">No video submitted yet</strong>
+            </div>
+            <div class="analysis-topbar-right">
+              <span class="badge badge-neutral" id="analysisOverallBadge">Idle</span>
+            </div>
+          </div>
+
+          <div class="stages-list" id="stagesList">
+            <div class="stage-item" data-stage="upload">
+              <div class="stage-indicator">1</div>
+              <div class="stage-body">
+                <strong>Video uploaded</strong>
+                <p>Server validates file format, size, and header signature and stores it temporarily.</p>
+              </div>
+              <span class="stage-status status-idle">Idle</span>
+            </div>
+
+            <div class="stage-item" data-stage="frames">
+              <div class="stage-indicator">2</div>
+              <div class="stage-body">
+                <strong>Frame extraction</strong>
+                <p>OpenCV decodes frames, preserves temporal order, resizes to 640×640, and normalizes [0, 1].</p>
+              </div>
+              <span class="stage-status status-idle">Idle</span>
+            </div>
+
+            <div class="stage-item" data-stage="faces">
+              <div class="stage-indicator">3</div>
+              <div class="stage-body">
+                <strong>Face detection</strong>
+                <p>Face-specific YOLOv8 locates bounding boxes and crops facial regions for each frame.</p>
+              </div>
+              <span class="stage-status status-idle">Idle</span>
+            </div>
+
+            <div class="stage-item" data-stage="features">
+              <div class="stage-indicator">4</div>
+              <div class="stage-body">
+                <strong>Feature extraction</strong>
+                <p>PyTorch CNN backbone transforms cropped faces into 512-dimensional feature vectors.</p>
+              </div>
+              <span class="stage-status status-idle">Idle</span>
+            </div>
+
+            <div class="stage-item" data-stage="attention">
+              <div class="stage-indicator">5</div>
+              <div class="stage-body">
+                <strong>Long-Distance Attention analysis</strong>
+                <p>Multi-Head Self-Attention Transformer (8 heads) models cross-frame temporal inconsistencies.</p>
+              </div>
+              <span class="stage-status status-idle">Idle</span>
+            </div>
+
+            <div class="stage-item" data-stage="classify">
+              <div class="stage-indicator">6</div>
+              <div class="stage-body">
+                <strong>Classification</strong>
+                <p>Fully Connected head and Softmax compute REAL and DEEPFAKE class probabilities.</p>
+              </div>
+              <span class="stage-status status-idle">Idle</span>
+            </div>
+          </div>
+
+          <div class="alert alert-warning hidden" id="analysisNoticeBox" role="status"></div>
+
+          <div class="analysis-actions">
+            <button type="button" class="btn btn-secondary" data-nav="detect">
+              Upload Another Video
+            </button>
+            <button type="button" class="btn btn-primary" data-nav="results">
+              View Results Panel
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== D. RESULTS PAGE ==================== -->
+    <section id="view-results" class="view" aria-labelledby="results-title">
+      <div class="container section-block">
+        <div class="section-header">
+          <span class="badge badge-blue">Step 3 · Forensic Report</span>
+          <h2 id="results-title">Detection Results</h2>
+          <p>
+            Displays authentic model predictions, class probabilities, and video processing
+            telemetry once the inference pipeline completes.
+          </p>
+        </div>
+
+        <!-- Honest empty / awaiting state (shown when no real inference result exists) -->
+        <div class="glass-card empty-results" id="resultsEmptyState">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 2L4 5v6c0 5.2 3.4 10 8 11 4.6-1 8-5.8 8-11V5l-8-3z" />
+              <path d="M12 8v4m0 4h.01" />
+            </svg>
+          </div>
+          <h3>No AI Prediction Available Yet</h3>
+          <p id="resultsEmptyMessage">
+            Upload a video and run the completed detection pipeline to view real classification
+            results. Stage 1 never displays fabricated or placeholder deepfake scores.
+          </p>
+
+          <div class="uploaded-summary hidden" id="uploadedSummaryCard">
+            <h4>Latest Verified Upload</h4>
+            <div class="summary-kv-grid">
+              <div><span class="kv-label">Task ID</span><code id="resTaskId">—</code></div>
+              <div><span class="kv-label">Filename</span><strong id="resFilename">—</strong></div>
+              <div><span class="kv-label">Format</span><strong id="resFormat">—</strong></div>
+              <div><span class="kv-label">File Size</span><strong id="resFilesize">—</strong></div>
+            </div>
+          </div>
+
+          <div class="hero-actions" style="justify-content: center;">
+            <button type="button" class="btn btn-primary" data-nav="detect">Go to Video Detection</button>
+            <button type="button" class="btn btn-ghost" data-nav="analysis">Check Analysis Status</button>
+          </div>
+        </div>
+
+        <!-- Real results layout (populated dynamically only by authentic backend results) -->
+        <div class="results-grid hidden" id="resultsDataPanel">
+          <div class="glass-card verdict-card" id="verdictCard">
+            <span class="muted-label">Final Prediction</span>
+            <div class="verdict-label" id="verdictLabel">—</div>
+            <div class="confidence-ring-wrap">
+              <div class="confidence-value" id="confidencePercent">0%</div>
+              <span class="muted-text">Confidence Score</span>
+            </div>
+
+            <div class="prob-group">
+              <div class="prob-row">
+                <div class="prob-header">
+                  <span>REAL</span>
+                  <strong id="realProbText">0.00</strong>
+                </div>
+                <div class="prob-bar">
+                  <div class="prob-fill prob-real" id="realProbBar" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="prob-row">
+                <div class="prob-header">
+                  <span>DEEPFAKE</span>
+                  <strong id="fakeProbText">0.00</strong>
+                </div>
+                <div class="prob-bar">
+                  <div class="prob-fill prob-fake" id="fakeProbBar" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card stats-card">
+            <h3>Analysis Telemetry</h3>
+            <div class="stats-grid">
+              <div class="stat-tile">
+                <span class="stat-label">Frames Analysed</span>
+                <strong class="stat-value" id="statFrames">—</strong>
+              </div>
+              <div class="stat-tile">
+                <span class="stat-label">Faces Detected</span>
+                <strong class="stat-value" id="statFaces">—</strong>
+              </div>
+              <div class="stat-tile">
+                <span class="stat-label">Processing Time</span>
+                <strong class="stat-value" id="statTime">—</strong>
+              </div>
+              <div class="stat-tile">
+                <span class="stat-label">Aggregation</span>
+                <strong class="stat-value" id="statAggregation">—</strong>
+              </div>
+            </div>
+
+            <div class="summary-box">
+              <h4>Analysis Summary</h4>
+              <p id="resultSummaryText">—</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== E. ABOUT PROJECT PAGE ==================== -->
+    <section id="view-about" class="view" aria-labelledby="about-title">
+      <div class="container section-block">
+        <div class="section-header">
+          <span class="badge badge-purple">Documentation &amp; Architecture</span>
+          <h2 id="about-title">About This Project</h2>
+          <p>
+            Understanding the theory, neural network components, and academic methodology behind
+            Deepfake Video Detection Using YOLOv8 and Long-Distance Attention.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <article class="glass-card about-card">
+            <h3>What Is a Deepfake?</h3>
+            <p>
+              Deepfakes use generative AI—such as autoencoders, GANs, or diffusion models—to
+              synthesize realistic yet manipulated video footage. Common manipulations include
+              face swapping, facial reenactment, and lip-sync alteration.
+            </p>
+          </article>
+
+          <article class="glass-card about-card">
+            <h3>Why Detection Matters</h3>
+            <p>
+              Convincing synthetic videos threaten journalism, identity verification, legal
+              evidence, and public trust. Automated forensic tools help analysts identify
+              manipulated media by exposing subtle inconsistencies invisible to the human eye.
+            </p>
+          </article>
+
+          <article class="glass-card about-card">
+            <h3>How YOLOv8 Works Here</h3>
+            <p>
+              This project uses a modular <strong>face-specific YOLOv8 checkpoint</strong>
+              (not the generic COCO <code>yolov8n.pt</code> model) to detect facial bounding
+              boxes across extracted 640×640 frames. Detected regions are cropped and aligned
+              before feature extraction, while face-free frames are handled gracefully.
+            </p>
+          </article>
+
+          <article class="glass-card about-card">
+            <h3>Long-Distance Attention</h3>
+            <p>
+              Instead of scoring each frame independently, a PyTorch Transformer Encoder with
+              positional encoding and <code>MultiheadAttention(embed_dim=512, num_heads=8)</code>
+              compares every frame embedding against the full sequence using scaled dot-product
+              attention:
+            </p>
+            <div class="formula-box" role="math" aria-label="Attention of Q, K, V equals Softmax of Q K transpose divided by square root of dk, multiplied by V">
+              Attention(Q, K, V) = Softmax( (Q · Kᵀ) / √d<sub>k</sub> ) · V
+            </div>
+          </article>
+        </div>
+
+        <div class="glass-card architecture-card">
+          <h3>End-to-End System Architecture</h3>
+          <div class="arch-flow">
+            <div class="arch-node">
+              <strong>Input Video</strong>
+              <small>MP4 / AVI / MOV</small>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node">
+              <strong>OpenCV</strong>
+              <small>640×640, [0, 1]</small>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node">
+              <strong>YOLOv8 Face</strong>
+              <small>Detect &amp; Crop</small>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node">
+              <strong>CNN Encoder</strong>
+              <small>512-d Vectors</small>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node">
+              <strong>Transformer</strong>
+              <small>8-Head Attention</small>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node arch-node-final">
+              <strong>FC + Softmax</strong>
+              <small>REAL / DEEPFAKE</small>
+            </div>
+          </div>
+
+          <div class="dataset-note">
+            <strong>Dataset &amp; Training Strategy (Stage 6):</strong>
+            Designed for the <em>Deep Fake Detection (DFD) Entire Original Dataset</em>
+            (363 real, 3,068 fake, 3,431 total videos) using strict video-level
+            train/validation/test splits, class imbalance weighting, and evaluation via
+            Accuracy, Precision, Recall, F1-score, Confusion Matrix, and ROC-AUC.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>Deepfake Video Detection Using YOLOv8 and Long-Distance Attention</p>
+      <p class="footer-meta">Academic AI/ML Project · FastAPI · PyTorch · Ultralytics YOLOv8</p>
+    </div>
+  </footer>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
