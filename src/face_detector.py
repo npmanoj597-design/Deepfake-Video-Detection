@@ -419,6 +419,119 @@ class YOLOv8FaceDetector(BaseFaceDetector):
 
         return parsed
 
+    def _parse_prediction_boxes(
+        self,
+        result: Any,
+        img_w: int,
+        img_h: int,
+    ) -> list[BoundingBox]:
+        boxes_obj = getattr(result, "boxes", None)
+        if boxes_obj is None or len(boxes_obj) == 0:
+            return []
+
+        names = getattr(self._model, "names", {})
+        parsed: list[BoundingBox] = []
+
+        xyxy_list = boxes_obj.xyxy.tolist()
+        conf_list = boxes_obj.conf.tolist()
+        cls_list = boxes_obj.cls.tolist()
+
+        for coords, conf, cls_id_raw in zip(xyxy_list, conf_list, cls_list):
+            cls_id = int(cls_id_raw)
+            label = str(names.get(cls_id, "face"))
+            box = BoundingBox(
+                x1=int(round(coords[0])),
+                y1=int(round(coords[1])),
+                x2=int(round(coords[2])),
+                y2=int(round(coords[3])),
+                confidence=float(conf),
+                class_id=cls_id,
+                class_name=label,
+            ).clamp(img_w, img_h)
+            if box.width >= 2 and box.height >= 2:
+                parsed.append(box)
+        return parsed
+
+    def detect_frames(
+        self,
+        frames: Any,
+        visualize_dir: str | Path | None = None,
+        frame_indices: list[int] | None = None,
+    ) -> BatchFaceDetectionSummary:
+        """Run batched YOLOv8 face detection across all frames in one GPU call."""
+        cv2, _ = _import_cv2_and_numpy()
+        self.load()
+
+        rgb_frames = [_to_uint8_rgb(f) for f in frames]
+        if not rgb_frames:
+            return BatchFaceDetectionSummary(
+                results=[],
+                frames_processed=0,
+                frames_with_face=0,
+                total_faces_detected=0,
+                frames_without_face=0,
+            )
+
+        bgr_frames = [cv2.cvtColor(f, cv2.COLOR_RGB2BGR) for f in rgb_frames]
+        kwargs: dict[str, Any] = {
+            "conf": self.confidence_threshold,
+            "iou": self.iou_threshold,
+            "verbose": False,
+        }
+        if self.device:
+            kwargs["device"] = self.device
+
+        predictions = self._model.predict(source=bgr_frames, **kwargs)
+        vis_dir_path = Path(visualize_dir) if visualize_dir is not None else None
+        results: list[FaceDetectionResult] = []
+        vis_paths: list[Path] = []
+        frames_with_face = 0
+        total_faces = 0
+
+        for pos, (img_rgb, pred) in enumerate(zip(rgb_frames, predictions)):
+            f_idx = frame_indices[pos] if frame_indices is not None else pos
+            img_h, img_w = img_rgb.shape[:2]
+            boxes = self._parse_prediction_boxes(pred, img_w, img_h)
+            primary = select_primary_face(boxes, strategy=self.primary_strategy)
+            crop = (
+                crop_face(
+                    img_rgb,
+                    primary,
+                    crop_size=self.crop_size,
+                    margin=self.margin,
+                )
+                if primary is not None
+                else None
+            )
+            if vis_dir_path is not None:
+                save_path = vis_dir_path / f"vis_frame_{f_idx:04d}.jpg"
+                annotated = draw_face_boxes(img_rgb, boxes, primary_box=primary)
+                save_visualized_frame(annotated, save_path)
+                if save_path.is_file():
+                    vis_paths.append(save_path)
+
+            results.append(
+                FaceDetectionResult(
+                    frame_index=f_idx,
+                    boxes=boxes,
+                    primary_box=primary,
+                    face_crop=crop,
+                )
+            )
+            total_faces += len(boxes)
+            if crop is not None and primary is not None:
+                frames_with_face += 1
+
+        processed = len(results)
+        return BatchFaceDetectionSummary(
+            results=results,
+            frames_processed=processed,
+            frames_with_face=frames_with_face,
+            total_faces_detected=total_faces,
+            frames_without_face=processed - frames_with_face,
+            visualized_paths=vis_paths,
+        )
+
     def detect_frame(
         self,
         frame_rgb: Any,

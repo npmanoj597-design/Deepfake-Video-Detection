@@ -277,11 +277,13 @@ def extract_frames(
 
         current_index = 0
         while current_index <= max_needed_index:
-            ok, frame_bgr = capture.read()
-            if not ok or frame_bgr is None:
+            if not capture.grab():
                 break
 
             if current_index in target_set:
+                ok, frame_bgr = capture.retrieve()
+                if not ok or frame_bgr is None:
+                    break
                 frame_u8, frame_norm = preprocess_frame(
                     frame_bgr,
                     target_size=config.target_size,

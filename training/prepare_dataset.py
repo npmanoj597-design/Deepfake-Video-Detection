@@ -209,12 +209,18 @@ def save_manifest(records: list[VideoRecord], output_path: Path) -> Path:
 def extract_and_cache_features(
     records: list[VideoRecord],
     config: TrainingConfig,
+    resume: bool = True,
 ) -> list[VideoRecord]:
-    """Extract frames, detect faces, and cache `(T, 512)` sequence tensors per video."""
+    """Extract frames, detect faces, and cache `(T, 512)` sequence tensors per video.
+
+    When `resume=True`, videos whose cached `.pt` file already exists are reused
+    immediately without re-decoding the video (so interrupted Colab runs keep progress).
+    """
     from src.face_detector import YOLOv8FaceDetector
     from src.feature_extractor import (
         FaceFeatureExtractor,
         FeatureExtractorConfig,
+        load_features,
         save_features,
     )
 
@@ -237,9 +243,39 @@ def extract_and_cache_features(
 
     updated: list[VideoRecord] = []
     skipped = 0
+    reused = 0
 
     for idx, rec in enumerate(records, start=1):
         out_file = config.features_dir / rec.split / f"{rec.video_id}.pt"
+
+        # Fast resume: reuse already-cached .pt feature sequences
+        if resume and out_file.is_file():
+            try:
+                cached = load_features(out_file)
+                feats = cached["features"]
+                mask = cached.get("padding_mask")
+                frames_extracted = int(feats.shape[0])
+                frames_with_face = (
+                    int((~mask).sum().item()) if mask is not None else frames_extracted
+                )
+                updated.append(
+                    VideoRecord(
+                        video_id=rec.video_id,
+                        path=rec.path,
+                        label=rec.label,
+                        class_name=rec.class_name,
+                        split=rec.split,
+                        feature_path=str(out_file.resolve()),
+                        frames_extracted=frames_extracted,
+                        frames_with_face=frames_with_face,
+                    )
+                )
+                reused += 1
+                continue
+            except Exception:
+                # Corrupt cache file; fall through and re-extract cleanly
+                pass
+
         try:
             processed = extract_frames(
                 rec.path,
@@ -253,7 +289,7 @@ def extract_and_cache_features(
                 frame_indices=processed.frame_indices,
             )
             if face_summary.frames_with_face == 0:
-                print(f"[{idx}/{len(records)}] SKIP (no faces): {rec.video_id}")
+                print(f"[{idx}/{len(records)}] SKIP (no faces): {rec.video_id}", flush=True)
                 skipped += 1
                 continue
 
@@ -275,13 +311,23 @@ def extract_and_cache_features(
                     frames_with_face=face_summary.frames_with_face,
                 )
             )
-            if idx % 25 == 0 or idx == len(records):
-                print(f"[{idx}/{len(records)}] Processed & cached {len(updated)} videos.")
+            if idx % 10 == 0 or idx == len(records):
+                print(
+                    f"[{idx}/{len(records)}] Cached {len(updated)} videos "
+                    f"(reused={reused}, skipped={skipped})",
+                    flush=True,
+                )
+            if idx % 25 == 0:
+                save_manifest(updated, config.manifest_path)
         except Exception as exc:
-            print(f"[{idx}/{len(records)}] ERROR ({rec.video_id}): {exc}")
+            print(f"[{idx}/{len(records)}] ERROR ({rec.video_id}): {exc}", flush=True)
             skipped += 1
 
-    print(f"Feature extraction complete: {len(updated)} cached, {skipped} skipped.")
+    print(
+        f"Feature extraction complete: {len(updated)} cached "
+        f"(reused={reused}, skipped={skipped}).",
+        flush=True,
+    )
     return updated
 
 
@@ -308,6 +354,11 @@ def main() -> None:
         type=int,
         default=None,
         help="Optional cap on DEEPFAKE videos (e.g., 363 or 726 for balanced Option 2 subset).",
+    )
+    parser.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Re-extract all videos even if cached .pt feature files already exist.",
     )
     parser.add_argument(
         "--split-only",
@@ -344,7 +395,7 @@ def main() -> None:
     )
 
     if not args.split_only:
-        records = extract_and_cache_features(records, cfg)
+        records = extract_and_cache_features(records, cfg, resume=not args.no_resume)
 
     saved = save_manifest(records, cfg.manifest_path)
     summary = summarize_manifest(records)
