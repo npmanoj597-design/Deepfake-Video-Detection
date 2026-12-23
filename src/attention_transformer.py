@@ -114,7 +114,10 @@ class PositionalEncoding(nn.Module):
             raise ValueError(
                 f"Sequence length {seq_len} exceeds max_seq_len {self.pe.size(1)}."
             )
-        return self.dropout(x + self.pe[:, :seq_len, :])
+        # Scale L2-normalized embeddings (std ~1/sqrt(D)) so face features are
+        # not drowned out by sinusoidal positional encodings (std ~0.7).
+        scaled_x = x * math.sqrt(x.size(-1))
+        return self.dropout(scaled_x + self.pe[:, :seq_len, :])
 
 
 class LongDistanceAttentionBlock(nn.Module):

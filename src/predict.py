@@ -165,15 +165,20 @@ class DeepfakePredictor:
 
         if self.feature_extractor is None:
             backbone = str(bundle.get("feature_backbone", "resnet18"))
+            fe_state = bundle.get("feature_extractor_state_dict")
+            use_pretrained = (
+                False
+                if fe_state is not None
+                else bool(bundle.get("pretrained_backbone", True))
+            )
             fe_cfg = FeatureExtractorConfig(
                 backbone=backbone,
                 embedding_dim=int(
                     bundle.get("transformer_config", {}).get("embed_dim", 512)
                 ),
-                pretrained=False,
+                pretrained=use_pretrained,
             )
             cnn_model = None
-            fe_state = bundle.get("feature_extractor_state_dict")
             if fe_state is not None:
                 cnn_model = build_cnn_feature_extractor(fe_cfg)
                 cnn_model.load_state_dict(fe_state)

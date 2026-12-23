@@ -98,6 +98,7 @@ def save_checkpoint_bundle(
     hidden_dim: int = 256,
     head_dropout: float = 0.3,
     feature_extractor_state_dict: dict[str, Any] | None = None,
+    pretrained_backbone: bool = True,
     metrics: dict[str, Any] | None = None,
     epoch: int | None = None,
 ) -> Path:
@@ -110,6 +111,7 @@ def save_checkpoint_bundle(
         "format_version": 1,
         "class_names": ["REAL", "DEEPFAKE"],
         "feature_backbone": feature_backbone,
+        "pretrained_backbone": pretrained_backbone,
         "hidden_dim": hidden_dim,
         "head_dropout": head_dropout,
         "transformer_config": transformer_config,
