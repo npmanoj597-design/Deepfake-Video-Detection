@@ -17,6 +17,7 @@ from src.feature_extractor import save_features  # noqa: E402
 from training.config import TrainingConfig  # noqa: E402
 from training.evaluate import compute_binary_classification_metrics  # noqa: E402
 from training.prepare_dataset import (  # noqa: E402
+    apply_class_caps,
     save_manifest,
     stratified_video_split,
     summarize_manifest,
@@ -101,3 +102,19 @@ def test_compute_binary_classification_metrics_exact_values():
     assert metrics["confusion_matrix"] == [[1, 1], [0, 2]]
     assert metrics["roc_auc"] == pytest.approx(1.0, abs=1e-4)
     assert metrics["false_positive_rate"] == pytest.approx(0.5, abs=1e-4)
+
+
+def test_apply_class_caps_creates_balanced_subset_deterministically(tmp_path: Path):
+    items = [
+        (tmp_path / "real" / f"r_{i}.mp4", CLASS_REAL, "REAL") for i in range(20)
+    ] + [
+        (tmp_path / "fake" / f"f_{i}.mp4", CLASS_DEEPFAKE, "DEEPFAKE") for i in range(100)
+    ]
+    sub1 = apply_class_caps(items, max_real=15, max_fake=15, seed=42)
+    sub2 = apply_class_caps(items, max_real=15, max_fake=15, seed=42)
+    assert len(sub1) == 30
+    assert sub1 == sub2
+    assert sum(1 for _, lbl, _ in sub1 if lbl == CLASS_REAL) == 15
+    assert sum(1 for _, lbl, _ in sub1 if lbl == CLASS_DEEPFAKE) == 15
+    with pytest.raises(ValueError):
+        apply_class_caps(items, max_fake=0)

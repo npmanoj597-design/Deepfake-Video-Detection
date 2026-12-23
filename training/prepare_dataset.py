@@ -90,6 +90,34 @@ def discover_videos(
     return found
 
 
+def apply_class_caps(
+    items: list[tuple[Path, int, str]],
+    max_real: int | None = None,
+    max_fake: int | None = None,
+    seed: int = 42,
+) -> list[tuple[Path, int, str]]:
+    """Optionally cap REAL/DEEPFAKE video counts deterministically (e.g., balanced subset)."""
+    if max_real is None and max_fake is None:
+        return items
+
+    rng = random.Random(seed)
+    real_items = [x for x in items if x[1] == CLASS_REAL]
+    fake_items = [x for x in items if x[1] == CLASS_DEEPFAKE]
+    rng.shuffle(real_items)
+    rng.shuffle(fake_items)
+
+    if max_real is not None:
+        if max_real <= 0:
+            raise ValueError("max_real must be a positive integer.")
+        real_items = real_items[:max_real]
+    if max_fake is not None:
+        if max_fake <= 0:
+            raise ValueError("max_fake must be a positive integer.")
+        fake_items = fake_items[:max_fake]
+
+    return real_items + fake_items
+
+
 def stratified_video_split(
     items: list[tuple[Path, int, str]],
     dataset_root: Path,
@@ -270,6 +298,18 @@ def main() -> None:
     parser.add_argument("--num-frames", type=int, default=cfg.num_frames)
     parser.add_argument("--seed", type=int, default=cfg.random_seed)
     parser.add_argument(
+        "--max-real",
+        type=int,
+        default=None,
+        help="Optional cap on REAL videos (e.g., 363 for balanced Option 2 subset).",
+    )
+    parser.add_argument(
+        "--max-fake",
+        type=int,
+        default=None,
+        help="Optional cap on DEEPFAKE videos (e.g., 363 or 726 for balanced Option 2 subset).",
+    )
+    parser.add_argument(
         "--split-only",
         action="store_true",
         help="Only create the video-level train/val/test manifest without extracting features.",
@@ -288,6 +328,12 @@ def main() -> None:
     cfg.validate()
 
     items = discover_videos(cfg.dataset_root, cfg.real_subdir, cfg.fake_subdir)
+    items = apply_class_caps(
+        items,
+        max_real=args.max_real,
+        max_fake=args.max_fake,
+        seed=cfg.random_seed,
+    )
     records = stratified_video_split(
         items,
         dataset_root=cfg.dataset_root,
